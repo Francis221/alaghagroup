@@ -4,19 +4,19 @@ import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, "..");
+const APP_DIR = path.resolve(__dirname, "..");
 
 const apiPort = process.env.PORT || "3001";
 
 const apiProc = spawn(process.execPath, ["server/index.js"], {
-  cwd: ROOT_DIR,
+  cwd: APP_DIR,
   env: { ...process.env, PORT: apiPort },
   stdio: "inherit",
 });
 
 const viteCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-const viteProc = spawn(viteCmd, ["--prefix", "AlAghaGroup", "run", "dev"], {
-  cwd: ROOT_DIR,
+const viteProc = spawn(viteCmd, ["run", "dev"], {
+  cwd: APP_DIR,
   env: process.env,
   stdio: "inherit",
   shell: process.platform === "win32",

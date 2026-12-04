@@ -6,8 +6,8 @@ import Project from "../models/Project.js";
 
 async function runSeed() {
   loadEnv();
-  const rootDir = getRootDir();
-  const jsonPath = path.join(rootDir, "AlAghaGroup", "public", "projects.json");
+  const appDir = getRootDir();
+  const jsonPath = path.join(appDir, "public", "projects.json");
 
   if (!fs.existsSync(jsonPath)) {
     throw new Error(`projects.json not found at ${jsonPath}`);

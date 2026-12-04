@@ -1,4 +1,47 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+const SESSION_TOKEN_KEY = "alagha_admin_session";
+
+function isCrossContext() {
+  if (API_BASE) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+export function setSessionToken(token) {
+  if (typeof window === "undefined" || !isCrossContext()) return;
+  try {
+    if (token) {
+      window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function clearSessionToken() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function getAuthHeaders() {
+  if (typeof window === "undefined" || !isCrossContext()) return {};
+  try {
+    const token = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
 
 /**
  * Performs an HTTP request to the backend API with credentials (HTTP-only cookies)
@@ -8,6 +51,7 @@ export async function apiRequest(path, options = {}) {
   const url = `${API_BASE}${path}`;
   const headers = {
     ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+    ...getAuthHeaders(),
     ...(options.headers || {}),
   };
 
@@ -26,6 +70,9 @@ export async function apiRequest(path, options = {}) {
   const data = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
+    if (response.status === 401) {
+      clearSessionToken();
+    }
     const message =
       data?.error ||
       data?.message ||

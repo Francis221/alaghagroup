@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node server/dev.js",
+    "start": "node AlAghaGroup/server/index.js",
+    "dev": "node AlAghaGroup/server/dev.js",
     "build": "npm --prefix AlAghaGroup run build",
     "preview": "npm --prefix AlAghaGroup run preview",
-    "seed": "node server/scripts/seedProjects.js",
-    "hash-password": "node server/scripts/hashPassword.js"
+    "seed": "node AlAghaGroup/server/scripts/seedProjects.js",
+    "hash-password": "node AlAghaGroup/server/scripts/hashPassword.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

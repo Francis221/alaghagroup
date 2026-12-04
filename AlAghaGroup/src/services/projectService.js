@@ -1,4 +1,4 @@
-import { apiRequest, getApiUrl } from "./api.js";
+import { apiRequest, getApiUrl, getAuthHeaders } from "./api.js";
 
 export function isValidProjectImage(img) {
   if (typeof img !== "string") return false;
@@ -64,6 +64,7 @@ export async function exportProjectsJson() {
   const response = await fetch(getApiUrl("/api/projects/export"), {
     method: "GET",
     credentials: "include",
+    headers: getAuthHeaders(),
   });
 
   if (!response.ok) {

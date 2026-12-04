@@ -113,6 +113,7 @@ export async function login(req, res) {
   return sendJson(res, 200, {
     authenticated: true,
     admin: authenticatedAdmin,
+    token,
   });
 }
 

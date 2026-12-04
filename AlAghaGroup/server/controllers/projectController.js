@@ -71,7 +71,7 @@ export async function listProjects(req, res) {
     ];
   }
 
-  let sortOption = { featured: -1, id: 1 };
+  let sortOption;
   switch (query.sort) {
     case "name":
     case "name_asc":
