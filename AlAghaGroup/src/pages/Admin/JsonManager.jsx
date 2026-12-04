@@ -2,10 +2,8 @@ import { useRef, useState } from "react";
 import {
   exportProjectsJson,
   importProjectsJson,
+  isValidProjectImage,
 } from "../../services/projectService.js";
-
-const IMAGE_URL_OR_PATH_RE =
-  /^(https?:\/\/.+|(\.\/|\/)?[a-zA-Z0-9_\-./\s()%~]+\.(jpg|jpeg|png|webp|gif|svg))$/i;
 
 function analyzeJsonPayload(parsed) {
   const list = Array.isArray(parsed)
@@ -50,7 +48,7 @@ function analyzeJsonPayload(parsed) {
     if (!item.category || typeof item.category !== "string" || !item.category.trim()) {
       errors.push(`Row #${row}: Missing project category.`);
     }
-    if (!item.img || typeof item.img !== "string" || !IMAGE_URL_OR_PATH_RE.test(item.img.trim())) {
+    if (!item.img || typeof item.img !== "string" || !isValidProjectImage(item.img)) {
       errors.push(`Row #${row} (${item.name || "unnamed"}): Missing or invalid image URL/path.`);
     }
     if (item.id !== undefined && item.id !== null && item.id !== "") {

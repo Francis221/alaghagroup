@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { CATEGORIES, resolveProjectImage } from "../../constants";
-import { uploadProjectImage } from "../../services/projectService.js";
+import {
+  isValidProjectImage,
+  uploadProjectImage,
+} from "../../services/projectService.js";
 
 const BASE_CATEGORIES = CATEGORIES.filter((c) => c !== "All");
-const IMAGE_URL_OR_PATH_RE =
-  /^(https?:\/\/.+|(\.\/|\/)?[a-zA-Z0-9_\-./\s()%~]+\.(jpg|jpeg|png|webp|gif|svg))$/i;
 
 export default function ProjectForm({
   initialProject = null,
@@ -42,7 +43,7 @@ export default function ProjectForm({
     categorySelect === "__custom__" ? customCategory.trim() : categorySelect;
 
   const trimmedImg = img.trim();
-  const isValidImgFormat = trimmedImg ? IMAGE_URL_OR_PATH_RE.test(trimmedImg) : false;
+  const isValidImgFormat = trimmedImg ? isValidProjectImage(trimmedImg) : false;
   const resolvedPreviewUrl = trimmedImg ? resolveProjectImage(trimmedImg) : "";
 
   const handleReset = () => {

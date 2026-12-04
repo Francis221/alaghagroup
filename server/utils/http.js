@@ -107,13 +107,13 @@ export function isValidImageInput(img) {
     }
   }
 
-  // Allow relative local asset paths (e.g. ./projectimg/beach.jpg, ./AAAAAA.jpg, /projectimg/...)
+  // Allow relative local asset paths (e.g. ./projectimg/beach.jpg, ./projectimg/AL HAMRIYA & UM HURAIR 0138-0435.jpg)
   if (
-    /^(\.\/|\/)?[a-zA-Z0-9_\-./\s()%~]+\.(jpg|jpeg|png|webp|gif|svg)$/i.test(
-      trimmed
-    )
+    !/^[a-z]+:/i.test(trimmed) &&
+    !trimmed.includes("..") &&
+    /^(\.\/|\/)?[^<>:"|?*\r\n]+\.(jpg|jpeg|png|webp|gif|svg)$/i.test(trimmed)
   ) {
-    return !trimmed.includes("..");
+    return true;
   }
 
   return false;

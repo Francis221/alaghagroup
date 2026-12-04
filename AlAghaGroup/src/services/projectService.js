@@ -1,5 +1,26 @@
 import { apiRequest, getApiUrl } from "./api.js";
 
+export function isValidProjectImage(img) {
+  if (typeof img !== "string") return false;
+  const trimmed = img.trim();
+  if (!trimmed) return false;
+
+  if (/^https?:\/\/.+/i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  return (
+    !/^[a-z]+:/i.test(trimmed) &&
+    !trimmed.includes("..") &&
+    /^(\.\/|\/)?[^<>:"|?*\r\n]+\.(jpg|jpeg|png|webp|gif|svg)$/i.test(trimmed)
+  );
+}
+
 export async function getProjects(params = {}) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
