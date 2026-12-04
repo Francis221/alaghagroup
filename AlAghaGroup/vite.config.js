@@ -1,16 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { apiDevMiddleware } from '../server/devMiddleware.js'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
-    {
-      name: 'alagha-api-middleware',
-      configureServer(server) {
-        server.middlewares.use(apiDevMiddleware());
-      },
-    },
+    ...(command === 'serve'
+      ? [
+          {
+            name: 'alagha-api-middleware',
+            async configureServer(server) {
+              const { apiDevMiddleware } = await import('../server/devMiddleware.js');
+              server.middlewares.use(apiDevMiddleware());
+            },
+          },
+        ]
+      : []),
   ],
-})
+}))
