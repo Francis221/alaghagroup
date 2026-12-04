@@ -14,12 +14,11 @@ const apiProc = spawn(process.execPath, ["server/index.js"], {
   stdio: "inherit",
 });
 
-const viteCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-const viteProc = spawn(viteCmd, ["run", "dev"], {
+const viteBin = path.join(APP_DIR, "node_modules", "vite", "bin", "vite.js");
+const viteProc = spawn(process.execPath, [viteBin], {
   cwd: APP_DIR,
   env: process.env,
   stdio: "inherit",
-  shell: process.platform === "win32",
 });
 
 function shutdown(code = 0) {
