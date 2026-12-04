@@ -157,11 +157,7 @@ export default function ProjectForm({
         setImg(result.url);
         setPreviewError(false);
         setPreviewLoaded(false);
-        setUploadNotice(
-          result.storage === "cloudinary"
-            ? "Image uploaded to cloud storage successfully."
-            : "Image uploaded and stored in MongoDB successfully."
-        );
+        setUploadNotice("Image uploaded and saved to MongoDB successfully.");
       }
     } catch (err) {
       setFormError(
@@ -325,7 +321,7 @@ export default function ProjectForm({
           </button>
         </div>
         <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 6 }}>
-          Upload stores images directly in MongoDB (or Cloudinary if configured), or paste any direct HTTPS image URL / path.
+          Upload stores images directly in MongoDB, or paste any direct HTTPS image URL / path.
         </div>
         {uploadNotice && (
           <div style={{ fontSize: 12, color: "#059669", marginTop: 6, fontWeight: 600 }}>
