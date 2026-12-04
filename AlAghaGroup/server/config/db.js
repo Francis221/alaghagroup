@@ -28,7 +28,14 @@ export async function connectDB() {
     throw err;
   }
 
-  const dbName = (process.env.MONGODB_DB_NAME || "alaghagroup").trim();
+  const rawDbName = (process.env.MONGODB_DB_NAME || "").trim();
+  const isValidDbName = Boolean(rawDbName) && !/[./\\ "$*<>:|?]/.test(rawDbName);
+  if (rawDbName && !isValidDbName) {
+    console.warn(
+      `[DB] Ignoring invalid MONGODB_DB_NAME "${rawDbName}". Falling back to "alaghagroup".`
+    );
+  }
+  const dbName = isValidDbName ? rawDbName : "alaghagroup";
 
   if (!cache.promise) {
     cache.promise = mongoose
