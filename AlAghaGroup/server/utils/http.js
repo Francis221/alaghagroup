@@ -107,6 +107,10 @@ export function isValidImageInput(img) {
     }
   }
 
+  if (/^\/api\/images\/[a-f0-9]{24}(\.(jpg|jpeg|png|webp|gif|svg))?$/i.test(trimmed)) {
+    return true;
+  }
+
   // Allow relative local asset paths (e.g. ./projectimg/beach.jpg, ./projectimg/AL HAMRIYA & UM HURAIR 0138-0435.jpg)
   if (
     !/^[a-z]+:/i.test(trimmed) &&

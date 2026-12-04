@@ -14,6 +14,10 @@ export function isValidProjectImage(img) {
     }
   }
 
+  if (/^\/api\/images\/[a-f0-9]{24}(\.(jpg|jpeg|png|webp|gif|svg))?$/i.test(trimmed)) {
+    return true;
+  }
+
   return (
     !/^[a-z]+:/i.test(trimmed) &&
     !trimmed.includes("..") &&

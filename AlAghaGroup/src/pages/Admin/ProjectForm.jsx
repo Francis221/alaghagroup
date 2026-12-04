@@ -7,6 +7,75 @@ import {
 
 const BASE_CATEGORIES = CATEGORIES.filter((c) => c !== "All");
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+]);
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Failed to read file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function prepareUploadDataUrl(file) {
+  const dataUrl = await readFileAsDataUrl(file);
+  if (typeof dataUrl !== "string") {
+    throw new Error("Failed to read image data.");
+  }
+
+  const isCompressibleRaster =
+    file.type === "image/jpeg" ||
+    file.type === "image/jpg" ||
+    file.type === "image/png" ||
+    file.type === "image/webp";
+
+  // Keep JSON payload comfortably under Vercel's 4.5 MB limit while storing in MongoDB
+  if (!isCompressibleRaster || dataUrl.length <= 2_600_000) {
+    if (dataUrl.length > 4_000_000) {
+      throw new Error("Image file is too large to upload (max 3 MB for GIF/SVG).");
+    }
+    return dataUrl;
+  }
+
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const maxDim = 1800;
+      const scale = Math.min(1, maxDim / Math.max(image.width || 1, image.height || 1));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Canvas compression is unavailable."));
+        return;
+      }
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      const outputMime = file.type === "image/png" ? "image/webp" : "image/jpeg";
+      let compressed = canvas.toDataURL(outputMime, 0.85);
+      if (compressed.length > 3_600_000) {
+        compressed = canvas.toDataURL("image/jpeg", 0.72);
+      }
+      if (compressed.length > 4_000_000) {
+        reject(new Error("Compressed image still exceeds upload size limit. Please choose a smaller image."));
+        return;
+      }
+      resolve(compressed);
+    };
+    image.onerror = () => reject(new Error("Failed to process image for upload."));
+    image.src = dataUrl;
+  });
+}
+
 export default function ProjectForm({
   initialProject = null,
   availableCategories = [],
@@ -67,41 +136,32 @@ export default function ProjectForm({
     setFormError("");
     setUploadNotice("");
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/jpg",
-      "image/png",
-      "image/webp",
-      "image/gif",
-      "image/svg+xml",
-    ];
-    if (!allowedTypes.includes(file.type)) {
+    const hasValidExt = /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(file.name || "");
+    if (!ALLOWED_IMAGE_TYPES.has(file.type) && !hasValidExt) {
       setFormError(
         "Unsupported file format. Please upload JPG, PNG, WEBP, GIF, or SVG."
       );
       return;
     }
 
-    if (file.size > 4 * 1024 * 1024) {
-      setFormError("Image file size must be 4 MB or smaller.");
+    if (file.size > 12 * 1024 * 1024) {
+      setFormError("Image file size must be 12 MB or smaller.");
       return;
     }
 
     setUploading(true);
     try {
-      const base64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error("Failed to read file."));
-        reader.readAsDataURL(file);
-      });
-
-      const result = await uploadProjectImage(base64, file.name);
+      const dataUrl = await prepareUploadDataUrl(file);
+      const result = await uploadProjectImage(dataUrl, file.name);
       if (result?.url) {
         setImg(result.url);
         setPreviewError(false);
         setPreviewLoaded(false);
-        setUploadNotice("Image uploaded to cloud storage successfully.");
+        setUploadNotice(
+          result.storage === "cloudinary"
+            ? "Image uploaded to cloud storage successfully."
+            : "Image uploaded and stored in MongoDB successfully."
+        );
       }
     } catch (err) {
       setFormError(
@@ -265,7 +325,7 @@ export default function ProjectForm({
           </button>
         </div>
         <div style={{ fontSize: 11.5, color: "#64748B", marginTop: 6 }}>
-          Accepts direct image URLs (Cloudinary, CDN, HTTPS) or local paths. Upload button uses Cloudinary when configured on the server.
+          Upload stores images directly in MongoDB (or Cloudinary if configured), or paste any direct HTTPS image URL / path.
         </div>
         {uploadNotice && (
           <div style={{ fontSize: 12, color: "#059669", marginTop: 6, fontWeight: 600 }}>

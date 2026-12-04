@@ -7,6 +7,7 @@ import projectsIdHandler from "../api/projects/[id].js";
 import projectsExportHandler from "../api/projects/export.js";
 import projectsImportHandler from "../api/projects/import.js";
 import uploadHandler from "../api/admin/upload.js";
+import imageIdHandler from "../api/images/[id].js";
 import { getQuery, sendJson } from "./utils/http.js";
 
 /**
@@ -40,6 +41,14 @@ export async function routeApiRequest(req, res) {
     if (id && !id.includes("/")) {
       req.query.id = id;
       return projectsIdHandler(req, res);
+    }
+  }
+
+  if (cleanPath.startsWith("/api/images/")) {
+    const id = decodeURIComponent(cleanPath.slice("/api/images/".length));
+    if (id && !id.includes("/")) {
+      req.query.id = id;
+      return imageIdHandler(req, res);
     }
   }
 

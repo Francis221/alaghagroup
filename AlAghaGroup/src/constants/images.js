@@ -166,6 +166,11 @@ export function resolveProjectImage(src) {
     return trimmed;
   }
 
+  if (trimmed.startsWith("/api/")) {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+    return `${apiBase}${trimmed}`;
+  }
+
   // Exact lookup
   if (projectImageMap[trimmed]) return projectImageMap[trimmed];
 
