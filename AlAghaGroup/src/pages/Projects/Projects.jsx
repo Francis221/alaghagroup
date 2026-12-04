@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./Projects.css";
 import {
@@ -7,12 +7,12 @@ import {
   NAV,
   CATEGORIES,
   FALLBACKS,
-  PROJECTS,
   CAT_META,
   projectImageMap,
   resolveProjectImage,
 } from "../../constants";
 import { Icons } from "../../components";
+import { getProjects } from "../../services/projectService.js";
 
 function useInView(threshold = 0.06) {
     const ref = useRef(null);
@@ -125,7 +125,8 @@ function Particles() {
 
 /* ─── FALLBACK IMAGE ─────────────────────────────────────────────────────── */
 function ProjectImage({ src, alt, className, id, style }) {
-    const [errored, setErrored] = useState(false);
+    const [erroredSrc, setErroredSrc] = useState(null);
+    const errored = erroredSrc === src;
     const fallback = FALLBACKS[id ? id % FALLBACKS.length : 0];
     const imported = resolveProjectImage(src) || projectImageMap[src] || src;
     return (
@@ -135,7 +136,7 @@ function ProjectImage({ src, alt, className, id, style }) {
             className={className}
             style={style}
             loading="lazy"
-            onError={() => setErrored(true)}
+            onError={() => setErroredSrc(src)}
         />
     );
 }
@@ -437,6 +438,9 @@ function QRCode() {
    MAIN COMPONENT
 ═══════════════════════════════════════════════════════════════════════════ */
 export default function Projects() {
+    const [projects, setProjects] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
     const [activeCategory, setActiveCategory] = useState("All");
     const [search, setSearch] = useState("");
     const [selectedProject, setSelectedProject] = useState(null);
@@ -451,7 +455,38 @@ export default function Projects() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    useEffect(() => { window.scrollTo(0, 0); }, []);
+    const fetchProjects = useCallback(async () => {
+        setLoading(true);
+        setLoadError("");
+        try {
+            const data = await getProjects();
+            const list = Array.isArray(data?.projects) ? data.projects : [];
+            setProjects(list);
+        } catch (err) {
+            setLoadError(err.message || "Unable to load projects at this time.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        window.scrollTo(0, 0);
+        let active = true;
+        getProjects()
+            .then((data) => {
+                if (!active) return;
+                const list = Array.isArray(data?.projects) ? data.projects : [];
+                setProjects(list);
+            })
+            .catch((err) => {
+                if (!active) return;
+                setLoadError(err.message || "Unable to load projects at this time.");
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => { active = false; };
+    }, []);
 
     // Handle video loading with retry for Android
     useEffect(() => {
@@ -523,7 +558,14 @@ export default function Projects() {
     };
 
     // Ensure only valid project records are processed
-    const validProjects = PROJECTS.filter(p => p && p.name && typeof p.name === "string");
+    const validProjects = projects.filter(p => p && p.name && typeof p.name === "string");
+
+    const dynamicCategories = [...CATEGORIES];
+    validProjects.forEach(p => {
+        if (p.category && !dynamicCategories.includes(p.category)) {
+            dynamicCategories.push(p.category);
+        }
+    });
 
     const filtered = validProjects.filter(p => {
         if (activeCategory !== "All" && p.category !== activeCategory) return false;
@@ -540,11 +582,11 @@ export default function Projects() {
         if (sortBy === "name") return (a.name || "").localeCompare(b.name || "");
         if (b.featured && !a.featured) return 1;
         if (a.featured && !b.featured) return -1;
-        return 0;
+        return (a.id || 0) - (b.id || 0);
     });
 
     const catCounts = {};
-    CATEGORIES.forEach(c => {
+    dynamicCategories.forEach(c => {
         catCounts[c] = c === "All" ? validProjects.length : validProjects.filter(p => p.category === c).length;
     });
 
@@ -790,7 +832,7 @@ export default function Projects() {
                 <div style={{ maxWidth: 1320, margin: "0 auto", padding: "0 20px" }}>
                     <div className="filter-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "12px 0" }}>
                         <div className="pill-bar" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                            {CATEGORIES.map(cat => (
+                            {dynamicCategories.map(cat => (
                                 <button key={cat} onClick={() => setActiveCategory(cat)} className={`cat-pill ${activeCategory === cat ? "active" : ""}`}>
                                     {cat === "All" ? "All" : cat.split(" ")[0]}
                                     <span style={{ fontSize: 10, opacity: 0.6 }}>({catCounts[cat]})</span>
@@ -819,15 +861,60 @@ export default function Projects() {
             {/* ── RESULT COUNT ── */}
             <div style={{ maxWidth: 1320, margin: "0 auto", padding: "16px 20px 0" }}>
                 <p style={{ fontFamily: "var(--f-body)", fontSize: "clamp(12px, 0.9vw, 13px)", color: "rgba(11,18,32,0.45)" }}>
-                    Showing <strong style={{ color: "var(--ink)" }}>{filtered.length}</strong> of {validProjects.length} projects
-                    {search && <> matching "<span style={{ color: "var(--gold)" }}>{search}</span>"</>}
-                    {activeCategory !== "All" && <> in <span style={{ color: "var(--gold)" }}>{activeCategory}</span></>}
+                    {loading ? (
+                        "Loading projects portfolio…"
+                    ) : (
+                        <>
+                            Showing <strong style={{ color: "var(--ink)" }}>{filtered.length}</strong> of {validProjects.length} projects
+                            {search && <> matching "<span style={{ color: "var(--gold)" }}>{search}</span>"</>}
+                            {activeCategory !== "All" && <> in <span style={{ color: "var(--gold)" }}>{activeCategory}</span></>}
+                        </>
+                    )}
                 </p>
             </div>
 
             {/* ── PROJECT GRID ── */}
             <main style={{ maxWidth: 1320, margin: "0 auto", padding: "20px 20px 60px" }}>
-                {filtered.length === 0 ? (
+                {loading ? (
+                    <div
+                        className="project-grid"
+                        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "clamp(16px, 1.5vw, 24px)" }}
+                    >
+                        {Array.from({ length: 8 }).map((_, idx) => (
+                            <div
+                                key={idx}
+                                style={{
+                                    borderRadius: 16,
+                                    overflow: "hidden",
+                                    background: "#FFFFFF",
+                                    border: "1px solid var(--border)",
+                                    height: 290,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                }}
+                            >
+                                <div style={{
+                                    flex: 1,
+                                    background: "linear-gradient(90deg, #eff4ff 25%, #e2ebff 50%, #eff4ff 75%)",
+                                    backgroundSize: "800px 100%",
+                                    animation: "shimmer 1.6s infinite linear",
+                                }} />
+                                <div style={{ padding: "14px 16px" }}>
+                                    <div style={{ height: 14, width: "75%", borderRadius: 6, background: "#e8eefc" }} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : loadError ? (
+                    <div style={{ textAlign: "center", padding: "60px 24px" }}>
+                        <div style={{ fontFamily: "var(--f-display)", fontSize: 22, color: "var(--ink)", fontWeight: 700, marginBottom: 8 }}>Unable to load projects</div>
+                        <div style={{ fontFamily: "var(--f-body)", fontSize: 13, color: "rgba(11,18,32,0.55)", marginBottom: 16 }}>{loadError}</div>
+                        <button
+                            onClick={fetchProjects}
+                            style={{ background: "var(--gold)", color: "#FFFFFF", border: "none", fontFamily: "var(--f-body)", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", padding: "10px 20px", borderRadius: 8, cursor: "pointer" }}
+                        >Try Again</button>
+                    </div>
+                ) : filtered.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "60px 24px" }}>
                         <div style={{ fontSize: 36, marginBottom: 12 }}>🔍</div>
                         <div style={{ fontFamily: "var(--f-display)", fontSize: 22, color: "var(--ink)", fontWeight: 700, marginBottom: 6 }}>No projects found</div>
