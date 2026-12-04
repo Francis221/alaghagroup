@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "npm --prefix AlAghaGroup run dev",
+    "dev": "node server/dev.js",
     "build": "npm --prefix AlAghaGroup run build",
     "preview": "npm --prefix AlAghaGroup run preview",
     "seed": "node server/scripts/seedProjects.js",
